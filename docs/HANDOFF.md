@@ -31,9 +31,26 @@ node tools/test-e2e-edge.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 儲存庫：`https://github.com/peterkuo/solitaire`（`main` 分支，Pages 根目錄）
-- 正式網址：`https://peterkuo.github.io/solitaire/`
+- 本機提交狀態：`main` 分支，HEAD `704a154`（`v001` 首版，工作區乾淨，全部 16 項靜態檢查與 6 道品質驗收 PASS，詳見 `AUDIT_REPORT.md`）。
+- 預計儲存庫：`https://github.com/peterkuo/solitaire`（`main` 分支，Pages 根目錄）
+- 預計正式網址：`https://peterkuo.github.io/solitaire/`
+- **目前阻礙（待冷卻後補跑 GH 發布）**：
+  1. GitHub 帳號短時間連續建倉觸發 secondary rate limit（GraphQL `createRepository` 與 REST `POST user/repos` 回 HTTP 403，Request ID `3286:B331F:1392DE:1F85C2:6B2DEFAD`，2026-12-25 04:23:09 UTC），暫時無法建立 `peterkuo/solitaire` 儲存庫、推送 `main`、啟用 Pages 與同步公開清單 `webApps`。
+  2. `@catalog` 鎖目前由 `node 39668` 持有且本機 4417 清單服務無法連線，故本機 `catalog.local` 尚待補登與刷新。
+
+## 冷卻後一鍵補發布指令
+```powershell
+cd C:\projects\webApp\solitaire
+gh repo create peterkuo/solitaire --public --description "Klondike Solitaire — minimalist classic solitaire with winning deals, daily QR seed race, fair Lv.1–6 hint engine, 10 puzzles, 18 languages, and offline HTML (desktop & mobile)." --homepage "https://peterkuo.github.io/solitaire/" --source=. --remote=origin --push
+gh api -X POST repos/peterkuo/solitaire/pages -f "source[branch]=main" -f "source[path]=/"
+# 待 Pages 上線確認後，同時取得 solitaire,webApps 鎖執行：
+# node tools/publish.mjs
+cd C:\projects\webApp\webapp-kit
+node tools/catalog.mjs --add solitaire "經典接龍"
+node tools/catalog.mjs --refresh
+```
 
 ## 已知限制與下一步
+- 待 GitHub 建倉速率限制解除後完成建倉、推送、Pages 啟用與 `webApps` / Local 清單同步。
 - 待實機人工驗證：iPhone / Android 實體機 Safari／Chrome 加入主畫面、頂端安全區、雙指／單指長時間拖曳手感。
 - 下一步：發布驗收完成後，同步回報給撲克總控窗口，繼續家族第 6 款作品。
