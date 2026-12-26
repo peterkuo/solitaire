@@ -26,13 +26,53 @@
     1030, 1032, 1033, 1034, 1035, 1036, 1037, 1039, 1042, 1043,
     1045, 1046, 1049, 1050, 1053, 1054, 1055, 1063, 1064, 1065,
     1067, 1070, 1075, 1076, 1077, 1078, 1081, 1082, 1083, 1084,
-    1086, 1089, 1090, 1097, 1099, 1100, 1102, 1103, 1104, 1108
+    1086, 1089, 1090, 1097, 1099, 1100, 1102, 1103, 1104, 1108,
+    1110, 1112, 1113, 1116, 1117, 1118, 1120, 1121, 1122, 1127,
+    1129, 1130, 1134, 1136, 1137, 1138, 1142, 1143, 1144, 1148,
+    1150, 1152, 1153, 1154, 1155, 1156, 1157, 1159, 1160, 1163,
+    1165, 1169, 1170, 1171, 1172, 1173, 1180, 1185, 1187, 1188,
+    1191, 1193, 1199, 1200, 1201, 1203, 1204, 1208, 1211, 1212,
+    1214, 1215, 1217, 1218, 1219, 1222, 1223, 1224, 1225, 1226,
+    1230, 1239, 1247, 1248, 1251, 1253, 1257, 1259, 1262, 1263,
+    1264, 1265, 1267, 1269, 1270, 1274, 1277, 1280, 1283, 1286,
+    1292, 1293, 1294, 1295, 1296, 1303, 1305, 1308, 1309, 1310,
+    1311, 1314, 1316, 1320, 1321, 1322, 1326, 1328, 1329, 1331,
+    1334, 1336, 1337, 1341, 1343, 1344, 1349, 1350, 1351, 1352,
+    1353, 1354, 1356, 1357, 1358, 1359, 1360, 1362, 1364, 1365,
+    1366, 1367, 1368, 1369, 1370, 1371, 1372, 1373, 1374, 1376,
+    1377, 1384, 1385, 1386, 1390, 1391, 1394, 1395, 1397, 1398,
+    1402, 1403, 1404, 1406, 1407, 1409, 1410, 1412, 1418, 1422,
+    1424, 1427, 1432, 1433, 1434, 1437, 1439, 1441, 1442, 1443,
+    1445, 1447, 1449, 1451, 1455, 1459, 1461, 1462, 1463, 1464,
+    1467, 1468, 1471, 1472, 1474, 1475, 1476, 1477, 1482, 1483,
+    1484, 1485, 1486, 1487, 1489, 1492, 1494, 1496, 1497, 1499,
+    1500, 1501, 1502, 1506, 1507, 1509, 1510, 1511, 1517, 1519,
+    1520, 1522, 1538, 1539, 1540, 1542, 1544, 1545, 1546, 1547,
+    1549, 1552, 1553, 1557, 1558, 1560, 1561, 1562, 1563, 1565,
+    1566, 1572, 1573, 1574, 1575, 1582, 1584, 1586, 1588, 1589,
+    1592, 1594, 1596, 1598, 1600, 1603, 1604, 1609, 1610, 1611
   ];
   const WINNING_SEEDS_D3 = [
     2005, 2017, 2021, 2029, 2032, 2034, 2036, 2037, 2044, 2045,
     2048, 2049, 2050, 2051, 2052, 2061, 2064, 2068, 2069, 2074,
     2079, 2080, 2082, 2088, 2092, 2093, 2094, 2097, 2098, 2099,
-    2101, 2103, 2104, 2108, 2111, 2114, 2117, 2119, 2122, 2123
+    2101, 2103, 2104, 2108, 2111, 2114, 2117, 2119, 2122, 2123,
+    2125, 2126, 2131, 2136, 2149, 2170, 2175, 2177, 2178, 2181,
+    2187, 2195, 2202, 2219, 2220, 2223, 2237, 2238, 2239, 2249,
+    2259, 2270, 2278, 2282, 2302, 2317, 2318, 2320, 2326, 2332,
+    2334, 2343, 2381, 2391, 2410, 2412, 2419, 2438, 2460, 2464,
+    2467, 2475, 2477, 2488, 2504, 2505, 2510, 2537, 2573, 2575,
+    2586, 2589, 2592, 2595, 2601, 2613, 2614, 2616, 2625, 2628,
+    2639, 2660, 2665, 2668, 2670, 2671, 2679, 2680, 2685, 2700,
+    2721, 2739, 2758, 2769, 2770, 2803, 2809, 2812, 2830, 2840,
+    2846, 2847, 2849, 2857, 2860, 2868, 2887, 2890, 2897, 2906,
+    2910, 2933, 2934, 2941, 2964, 2971, 2994, 2996, 3002, 3011,
+    3015, 3017, 3030, 3038, 3047, 3048, 3062, 3070, 3071, 3073,
+    3080, 3085, 3086, 3092, 3095, 3113, 3128, 3130, 3132, 3143,
+    3155, 3167, 3175, 3189, 3190, 3205, 3208, 3211, 3213, 3226,
+    3233, 3255, 3262, 3281, 3293, 3300, 3303, 3320, 3321, 3345,
+    3367, 3371, 3380, 3382, 3386, 3400, 3401, 3411, 3416, 3419,
+    3428, 3430, 3453, 3465, 3467, 3472, 3477, 3485, 3488, 3490
   ];
 
   function suitOf(id) { return (id / 13) | 0; }
@@ -519,14 +559,14 @@
     return oppA >= f - 1 && oppB >= f - 1;
   }
 
-  // Returns true when all tableau cards are face up and remaining stock/waste can safely clear straight to foundations.
+  // Returns true when all tableau cards are face up and remaining stock/waste can safely clear straight to foundations (Draw 1 & Draw 3).
   function canAutoComplete(state) {
     if (!state || state.won) return false;
     if (faceDownCount(state) > 0) return false;
     if (state.stock.length === 0 && state.waste.length === 0) return true;
-    // Simulate greedy safe completion in draw-1 mode (or draw-3 when already trivial)
     let sim = cloneState(state);
-    for (let step = 0; step < 120; step++) {
+    const seenDrawKeys = new Set();
+    for (let step = 0; step < 240; step++) {
       if (isWon(sim)) return true;
       let moved = false;
       for (let c = 0; c < 7; c++) {
@@ -536,6 +576,7 @@
         const s = suitOf(card);
         if (canPlaceOnFoundation(card, sim.foundations[s], s)) {
           sim = applyMove(sim, { type: 't2f', from: c, suit: s });
+          seenDrawKeys.clear();
           moved = true;
           break;
         }
@@ -546,10 +587,14 @@
         const ws = suitOf(wc);
         if (canPlaceOnFoundation(wc, sim.foundations[ws], ws)) {
           sim = applyMove(sim, { type: 'w2f', suit: ws });
+          seenDrawKeys.clear();
           continue;
         }
       }
-      if (sim.rules.drawCount === 1 && isLegalMove(sim, { type: 'draw' })) {
+      if (isLegalMove(sim, { type: 'draw' })) {
+        const dk = `${sim.stock.join(',')};${sim.waste.join(',')}`;
+        if (seenDrawKeys.has(dk)) break;
+        seenDrawKeys.add(dk);
         sim = applyMove(sim, { type: 'draw' });
         continue;
       }
@@ -577,7 +622,7 @@
         return { type: 'w2f', suit: ws };
       }
     }
-    if (state.rules.drawCount === 1 && isLegalMove(state, { type: 'draw' })) {
+    if (isLegalMove(state, { type: 'draw' }) && (state.rules.drawCount === 1 || canAutoComplete(state))) {
       return { type: 'draw' };
     }
     return null;
@@ -833,10 +878,18 @@
     };
   }
 
-  function buildShareHash(state) {
-    if (state.puzzleId) return `#puzzle=${encodeURIComponent(state.puzzleId)}&r=${encodeRules(state.rules)}`;
-    if (state.dailyKey) return `#daily=${encodeURIComponent(state.dailyKey)}&r=${encodeRules(state.rules)}`;
-    return `#deal=${encodeURIComponent(String(state.seed))}&r=${encodeRules(state.rules)}`;
+  function buildShareHash(state, extra) {
+    let base;
+    if (state.puzzleId) base = `#puzzle=${encodeURIComponent(state.puzzleId)}&r=${encodeRules(state.rules)}`;
+    else if (state.dailyKey) base = `#daily=${encodeURIComponent(state.dailyKey)}&r=${encodeRules(state.rules)}`;
+    else base = `#deal=${encodeURIComponent(String(state.seed))}&r=${encodeRules(state.rules)}`;
+    if (extra && Number.isInteger(extra.bestMoves) && extra.bestMoves > 0 && extra.bestMoves <= 9999) {
+      base += `&bm=${extra.bestMoves}`;
+      if (Number.isFinite(extra.bestTime) && extra.bestTime >= 0 && extra.bestTime <= 86400) {
+        base += `&bt=${Math.floor(extra.bestTime)}`;
+      }
+    }
+    return base;
   }
 
   function parseShareHash(hashStr) {
@@ -845,14 +898,23 @@
     if (!raw) return null;
     const params = new URLSearchParams(raw);
     const r = params.has('r') ? decodeRules(params.get('r')) : null;
+    let benchmark = null;
+    const bmRaw = params.get('bm');
+    if (bmRaw && /^\d{1,4}$/.test(bmRaw)) {
+      const bm = Number(bmRaw);
+      const btRaw = params.get('bt');
+      const bt = btRaw && /^\d{1,5}$/.test(btRaw) ? Math.min(86400, Number(btRaw)) : null;
+      if (bm > 0) benchmark = { moves: bm, time: bt };
+    }
+    const attach = obj => (benchmark ? { ...obj, benchmark } : obj);
     const pz = params.get('puzzle');
-    if (pz && getPuzzle(pz)) return { puzzleId: pz, rules: r || getPuzzle(pz).rules };
+    if (pz && getPuzzle(pz)) return attach({ puzzleId: pz, rules: r || getPuzzle(pz).rules });
     const daily = params.get('daily');
-    if (daily && /^\d{8}$/.test(daily)) return { dailyKey: daily, rules: r || { ...DEFAULT_RULES } };
+    if (daily && /^\d{8}$/.test(daily)) return attach({ dailyKey: daily, rules: r || { ...DEFAULT_RULES } });
     const deal = params.get('deal');
     if (deal && /^\d{1,9}$/.test(deal)) {
       const sd = Number(deal);
-      if (sd > 0) return { seed: sd, rules: r || { ...DEFAULT_RULES } };
+      if (sd > 0) return attach({ seed: sd, rules: r || { ...DEFAULT_RULES } });
     }
     return null;
   }

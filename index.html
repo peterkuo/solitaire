@@ -34,11 +34,9 @@
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Klondike Solitaire</h1>
         <span id="modeBadge" class="mode-badge">Deal #1008</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
-        <select id="levelSelect" class="ctrl-select level-select" aria-label="Hint Engine Level"></select>
-        <select id="language" class="ctrl-select lang-select" aria-label="Language"></select>
         <button id="shareBtn" type="button" class="icon-btn" aria-label="Share" aria-haspopup="dialog" title="Share">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 5l5 5-5 5"/>
@@ -56,7 +54,10 @@
         <div class="table-felt">
           <!-- Compact Status & HUD Strip -->
           <div class="table-meta-bar">
-            <span id="ruleTag" class="rule-tag">Draw 1 · Winning</span>
+            <div class="meta-tags">
+              <span id="ruleTag" class="rule-tag">Draw 1 · Winning</span>
+              <span id="challengeBadge" class="challenge-badge" hidden></span>
+            </div>
             <div class="hud-group" dir="ltr">
               <span class="hud-pill"><small data-text="movesLabel">Moves</small> <strong id="hudMoves">0</strong></span>
               <span class="hud-pill"><small data-text="scoreLabel">Score</small> <strong id="hudScore">0</strong></span>
@@ -94,12 +95,13 @@
             <div id="col6" class="tableau-col" data-col="6"></div>
           </div>
 
-          <!-- Table Quick Action Dock (Auto Complete appears when all hidden cleared) -->
-          <div class="table-bottom-bar">
-            <button id="tableUndoBtn" type="button" class="felt-btn" data-text="undo">↶ Undo</button>
-            <button id="tableHintBtn" type="button" class="felt-btn" data-text="evalHintBtn">Hint</button>
-            <button id="autoCompleteBtn" type="button" class="felt-btn auto-btn" data-text="autoComplete" hidden>✨ Auto Complete</button>
-            <button id="tableNewBtn" type="button" class="felt-btn" data-text="newRound">↺ New</button>
+          <!-- Table Quick Action Dock (Desktop shows Auto Complete only; Mobile shows quick controls) -->
+          <div id="tableBottomBar" class="table-bottom-bar">
+            <button id="tableUndoBtn" type="button" class="felt-btn mobile-only-btn" data-text="undo">↶ Undo</button>
+            <button id="tableRedoBtn" type="button" class="felt-btn mobile-only-btn" data-text="forward">↷ Forward</button>
+            <button id="tableHintBtn" type="button" class="felt-btn mobile-only-btn" data-text="evalHintBtn">Hint</button>
+            <button id="autoCompleteBtn" type="button" class="felt-btn auto-btn" data-text="autoComplete" hidden>Auto Complete</button>
+            <button id="tableNewBtn" type="button" class="felt-btn mobile-only-btn" data-text="newRound">↺ New</button>
           </div>
 
           <!-- Compact Mobile Live Eval Line -->
@@ -175,6 +177,10 @@
             <h2 data-text="evalTitle">◎ Evaluation</h2>
             <span id="evalStatusTag" class="status-pill" data-text="evalOff">Off</span>
           </div>
+          <label class="eval-level-row">
+            <span data-text="levelLabel">Hint Engine Level</span>
+            <select id="levelSelect" class="ctrl-select level-select" aria-label="Hint Engine Level"></select>
+          </label>
           <label class="switch-row eval-solver-row">
             <input id="allowSolverToggle" type="checkbox">
             <span data-text="evalSolverToggle">Allow full-deck solver check</span>
@@ -241,21 +247,6 @@
           <button id="modeDailyBtn" type="button" class="act-btn" data-text="modeDaily">Daily</button>
         </div>
       </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
-        </div>
-      </div>
     </div>
     <div class="modal-actions">
       <button id="applyModeBtn" type="button" class="act-btn primary" data-text="applyStart">Apply &amp; Deal</button>
@@ -304,6 +295,7 @@
       <input id="shareUrlInput" class="text-input share-url" type="text" readonly aria-label="Share link">
       <div class="modal-actions wrap">
         <button id="shareCopyLinkBtn" type="button" class="act-btn primary" data-text="copyLink">Copy Link</button>
+        <button id="shareCopyChallengeBtn" type="button" class="act-btn" data-text="copyChallenge">Copy Result</button>
         <button id="shareCopyRecordBtn" type="button" class="act-btn" data-text="copyRecord">Copy Record</button>
         <button id="shareNativeBtn" type="button" class="act-btn" data-text="nativeShare" hidden>System Share</button>
       </div>
@@ -320,6 +312,9 @@
       <section class="help-pref">
         <h3 data-text="appearance">Appearance</h3>
         <div class="rules-grid">
+          <label class="field-check"><span data-text="language">Language</span>
+            <select id="language" class="ctrl-select lang-select" aria-label="Language"></select>
+          </label>
           <label class="field-check"><span data-text="feltTheme">Table felt</span>
             <select id="helpFeltSelect" class="ctrl-select">
               <option value="pine" data-text="feltPine">Pine Green</option>

@@ -61,7 +61,10 @@
   let countedStartedKey = null;
   let countedWonKey = null;
   let hintHighlight = null; // { area, col?, idx?, suit? }
-  let lastClickInfo = { key: '', time: 0 };
+  let lastTapMoveTime = 0;
+  let lastAbandonedGame = null;
+  let challengeTarget = null;
+  let shareTargetState = null;
   let dragState = null;
 
   // ---------- Localization ----------
@@ -148,9 +151,7 @@
 
   function applyAppearance() {
     document.documentElement.dataset.felt = feltTheme;
-    if ($('feltSelect')) $('feltSelect').value = feltTheme;
     if ($('helpFeltSelect')) $('helpFeltSelect').value = feltTheme;
-    if ($('fourColorToggle')) $('fourColorToggle').checked = fourColor;
     if ($('helpFourColor')) $('helpFourColor').checked = fourColor;
   }
 
@@ -179,23 +180,48 @@
 
   // ---------- Toast ----------
   let toastTimer = null;
-  function showToast(msg) {
+  function hideToast() {
     const el = $('appToast');
     if (!el) return;
-    el.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    try {
+      if (el.matches(':popover-open')) el.hidePopover();
+    } catch {
+      el.hidden = true;
+    }
+    el.classList.remove('has-action');
+  }
+
+  function showToast(msg, opts) {
+    const el = $('appToast');
+    if (!el) return;
+    const o = opts || {};
+    el.replaceChildren();
+    if (o.actionText && typeof o.onAction === 'function') {
+      el.classList.add('has-action');
+      const span = document.createElement('span');
+      span.textContent = msg;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action-btn';
+      btn.textContent = o.actionText;
+      btn.onclick = () => {
+        hideToast();
+        o.onAction();
+      };
+      el.append(span, btn);
+    } else {
+      el.classList.remove('has-action');
+      el.textContent = msg;
+    }
     try {
       if (!el.matches(':popover-open')) el.showPopover();
     } catch {
       el.hidden = false;
     }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      try {
-        if (el.matches(':popover-open')) el.hidePopover();
-      } catch {
-        el.hidden = true;
-      }
-    }, 1850);
+    toastTimer = setTimeout(hideToast, o.duration || (o.actionText ? 5500 : 1850));
   }
 
   // ---------- Core State Helpers ----------
@@ -283,11 +309,62 @@
     cursor = 0;
     elapsedSec = 0;
     hintHighlight = null;
+    lastTapMoveTime = 0;
     countedStartedKey = null;
     countedWonKey = null;
+    challengeTarget = o.benchmark || null;
     if ($('roundResult')) $('roundResult').hidden = true;
     savePreferencesAndSession();
     renderAll();
+  }
+
+  function restoreAbandonedGame() {
+    if (!lastAbandonedGame) return;
+    const snap = lastAbandonedGame;
+    lastAbandonedGame = null;
+    cleanup();
+    history = snap.history.map(Core.cloneState);
+    movesLog = snap.movesLog.slice();
+    cursor = snap.cursor;
+    elapsedSec = snap.elapsedSec;
+    rules = { ...snap.rules };
+    countedStartedKey = snap.countedStartedKey;
+    countedWonKey = snap.countedWonKey;
+    challengeTarget = snap.challengeTarget;
+    hintHighlight = null;
+    const cur = currentState();
+    if (cur && !cur.won && cur.moves > 0) ensureTimerStarted();
+    if ($('roundResult')) $('roundResult').hidden = !(cur && cur.won);
+    savePreferencesAndSession();
+    renderAll();
+    showToast(t('restoredPrevDeal'));
+  }
+
+  function startNewGameWithUndo(opts) {
+    const st = currentState();
+    const hadProgress = Boolean(st && st.moves > 0 && !st.won);
+    if (hadProgress) {
+      lastAbandonedGame = {
+        history: history.map(Core.cloneState),
+        movesLog: movesLog.slice(),
+        cursor,
+        elapsedSec,
+        rules: { ...rules },
+        countedStartedKey,
+        countedWonKey,
+        challengeTarget: challengeTarget ? { ...challengeTarget } : null
+      };
+    } else {
+      lastAbandonedGame = null;
+    }
+    startNewGame(opts);
+    if (hadProgress) {
+      showToast(t('newDealToast'), {
+        actionText: t('restorePrevDeal'),
+        onAction: restoreAbandonedGame,
+        duration: 5500
+      });
+    }
   }
 
   function replayCurrentDeal() {
@@ -299,11 +376,62 @@
     cursor = 0;
     elapsedSec = 0;
     hintHighlight = null;
+    lastTapMoveTime = 0;
     countedStartedKey = null;
     countedWonKey = null;
+    challengeTarget = o.benchmark || null;
     if ($('roundResult')) $('roundResult').hidden = true;
     savePreferencesAndSession();
     renderAll();
+  }
+
+  function restoreAbandonedGame() {
+    if (!lastAbandonedGame) return;
+    const snap = lastAbandonedGame;
+    lastAbandonedGame = null;
+    cleanup();
+    history = snap.history.map(Core.cloneState);
+    movesLog = snap.movesLog.slice();
+    cursor = snap.cursor;
+    elapsedSec = snap.elapsedSec;
+    rules = { ...snap.rules };
+    countedStartedKey = snap.countedStartedKey;
+    countedWonKey = snap.countedWonKey;
+    challengeTarget = snap.challengeTarget;
+    hintHighlight = null;
+    const cur = currentState();
+    if (cur && !cur.won && cur.moves > 0) ensureTimerStarted();
+    if ($('roundResult')) $('roundResult').hidden = !(cur && cur.won);
+    savePreferencesAndSession();
+    renderAll();
+    showToast(t('restoredPrevDeal'));
+  }
+
+  function startNewGameWithUndo(opts) {
+    const st = currentState();
+    const hadProgress = Boolean(st && st.moves > 0 && !st.won);
+    if (hadProgress) {
+      lastAbandonedGame = {
+        history: history.map(Core.cloneState),
+        movesLog: movesLog.slice(),
+        cursor,
+        elapsedSec,
+        rules: { ...rules },
+        countedStartedKey,
+        countedWonKey,
+        challengeTarget: challengeTarget ? { ...challengeTarget } : null
+      };
+    } else {
+      lastAbandonedGame = null;
+    }
+    startNewGame(opts);
+    if (hadProgress) {
+      showToast(t('newDealToast'), {
+        actionText: t('restorePrevDeal'),
+        onAction: restoreAbandonedGame,
+        duration: 5500
+      });
+    }
   }
 
   function markGameStartedIfNeeded(st) {
@@ -319,6 +447,7 @@
     if (!st.won) return;
     stopTimer();
     stopAutoComplete();
+    markGameStartedIfNeeded(st);
     const gk = gameKeyOf(st);
     if (!st.puzzleId && countedWonKey !== gk) {
       countedWonKey = gk;
@@ -335,6 +464,7 @@
     const next = Core.applyMove(st, move);
     if (!next) return false;
     if (!(opts && opts.fromAuto)) stopAutoComplete();
+    lastAbandonedGame = null;
     ensureTimerStarted();
     markGameStartedIfNeeded(st);
 
@@ -358,6 +488,8 @@
     if (cursor <= 0) return;
     cursor -= 1;
     hintHighlight = null;
+    const cur = currentState();
+    if (cur && !cur.won && cur.moves > 0) ensureTimerStarted();
     if ($('roundResult')) $('roundResult').hidden = true;
     savePreferencesAndSession();
     renderAll();
@@ -369,7 +501,9 @@
     if (cursor >= history.length - 1) return;
     cursor += 1;
     hintHighlight = null;
-    if (currentState().won) markGameWonIfNeeded(currentState());
+    const cur = currentState();
+    if (cur.won) markGameWonIfNeeded(cur);
+    else if (cur.moves > 0) ensureTimerStarted();
     savePreferencesAndSession();
     renderAll();
   }
@@ -380,8 +514,11 @@
     const target = Math.max(0, Math.min(history.length - 1, stepIdx));
     cursor = target;
     hintHighlight = null;
-    if (currentState().won) stopTimer();
-    if ($('roundResult')) $('roundResult').hidden = !currentState().won;
+    const cur = currentState();
+    if (cur.won) stopTimer();
+    else if (cur.moves > 0) ensureTimerStarted();
+    if ($('roundResult')) $('roundResult').hidden = !cur.won;
+    savePreferencesAndSession();
     renderAll();
   }
 
@@ -463,6 +600,18 @@
     const scTxt = st.rules.scoring === 'vegas' ? t('scVegas') : (st.rules.scoring === 'moves' ? t('scMoves') : t('scStandard'));
     const modeTxt = st.rules.dealMode === 'random' ? t('dealRandom') : t('dealWinning');
     $('ruleTag').textContent = `${drawTxt} · ${st.puzzleId ? t('modePuzzle') : modeTxt} · ${scTxt.split(' ')[0]}`;
+    const chBadge = $('challengeBadge');
+    if (chBadge) {
+      if (challengeTarget && challengeTarget.moves > 0) {
+        chBadge.textContent = t('challengeTarget', {
+          moves: challengeTarget.moves,
+          time: challengeTarget.time != null ? formatTime(challengeTarget.time) : '—'
+        });
+        chBadge.hidden = false;
+      } else {
+        chBadge.hidden = true;
+      }
+    }
     $('hudMoves').textContent = String(st.moves);
     $('hudScore').textContent = String(st.score);
     $('hudTime').textContent = formatTime(elapsedSec);
@@ -603,14 +752,27 @@
     $('undoBtn').disabled = !canUndo;
     $('redoBtn').disabled = !canFwd;
     $('tableUndoBtn').disabled = !canUndo;
+    if ($('tableRedoBtn')) $('tableRedoBtn').disabled = !canFwd;
     const canAuto = !st.won && Core.canAutoComplete(st);
     $('autoCompleteBtn').hidden = !canAuto;
+    if ($('tableBottomBar')) $('tableBottomBar').classList.toggle('has-auto', canAuto);
 
     // Victory overlay
     const resEl = $('roundResult');
     if (st.won) {
       const dealLabel = st.puzzleId ? t(Core.getPuzzle(st.puzzleId).titleKey) : (st.dailyKey ? st.dailyKey : '#' + st.seed);
-      $('resultSub').textContent = t('wonSub', { deal: dealLabel, moves: st.moves, time: formatTime(elapsedSec), score: st.score });
+      let subText = t('wonSub', { deal: dealLabel, moves: st.moves, time: formatTime(elapsedSec), score: st.score });
+      if (challengeTarget && challengeTarget.moves > 0) {
+        const beat = st.moves < challengeTarget.moves ||
+          (st.moves === challengeTarget.moves && (challengeTarget.time == null || elapsedSec <= challengeTarget.time));
+        if (beat) {
+          subText += ' · ' + t('challengeBeat', {
+            moves: challengeTarget.moves,
+            time: challengeTarget.time != null ? formatTime(challengeTarget.time) : '—'
+          });
+        }
+      }
+      $('resultSub').textContent = subText;
       resEl.hidden = false;
     } else {
       resEl.hidden = true;
@@ -760,25 +922,19 @@
         renderBoard();
         return;
       }
-      // Click / Double-click smart move
+      // Single-click smart move with short 180ms guard against accidental double-tap on newly exposed cards
       const now = Date.now();
-      const firstCard = ds.cardIds && ds.cardIds.length ? ds.cardIds[0] : '';
-      const clickKey = `${ds.area}:${ds.col ?? ''}:${ds.idx ?? ''}:${ds.suit ?? ''}:${firstCard}`;
-      const isDouble = clickKey === lastClickInfo.key && (now - lastClickInfo.time) < 380;
-      lastClickInfo = { key: clickKey, time: now };
+      if (now - lastTapMoveTime < 180) return;
 
       const st = currentState();
       if (!st || st.won) return;
-      let move = null;
-      if (isDouble) {
-        if (ds.area === 'waste') move = Core.isLegalMove(st, { type: 'w2f' }) ? { type: 'w2f' } : null;
-        else if (ds.area === 'tableau' && ds.idx === st.tableau[ds.col].length - 1) {
-          move = Core.isLegalMove(st, { type: 't2f', from: ds.col }) ? { type: 't2f', from: ds.col } : null;
-        }
+      const move = Core.getBestSmartMove(st, ds);
+      if (move) {
+        lastTapMoveTime = now;
+        commitMove(move);
+      } else {
+        showToast(t('noMoveHint'));
       }
-      if (!move) move = Core.getBestSmartMove(st, ds);
-      if (move) commitMove(move);
-      else showToast(t('noMoveHint'));
     };
 
     el.addEventListener('pointerup', endDrag);
@@ -791,7 +947,7 @@
     const isD3 = st && st.rules.drawCount === 3;
     const b = isD3 ? stats.d3 : stats.d1;
     $('statWins').textContent = String(b.wins);
-    const rate = b.played > 0 ? Math.round((b.wins / b.played) * 100) : 0;
+    const rate = b.played > 0 ? Math.min(100, Math.round((b.wins / b.played) * 100)) : 0;
     $('statRate').textContent = `${rate}%`;
     $('statBestMoves').textContent = b.bestMoves != null ? String(b.bestMoves) : '—';
     $('statBestTime').textContent = b.bestTime != null ? formatTime(b.bestTime) : '—';
@@ -824,7 +980,18 @@
     pill.classList.toggle('on', evalEnabled);
 
     if (!evalEnabled) {
-      body.innerHTML = `<p class="eval-empty">${escapeHtml(t('evalPrompt'))}</p>`;
+      const p = document.createElement('p');
+      p.className = 'eval-empty';
+      p.textContent = t('evalPrompt');
+      const enableBtn = document.createElement('button');
+      enableBtn.type = 'button';
+      enableBtn.className = 'act-btn primary';
+      enableBtn.textContent = t('evalEnableBtn');
+      enableBtn.onclick = () => {
+        evalEnabled = true;
+        renderEval();
+      };
+      body.replaceChildren(p, enableBtn);
       mBar.hidden = true;
       return;
     }
@@ -964,12 +1131,14 @@
 
   function buildShareUrl(st) {
     const base = location.origin + location.pathname;
-    const hash = Core.buildShareHash(st);
+    const extra = st && st.won && st.moves > 0 ? { bestMoves: st.moves, bestTime: elapsedSec } : null;
+    const hash = Core.buildShareHash(st, extra);
     return base + hash;
   }
 
   function openShareDialog(targetState) {
     const st = targetState || currentState();
+    shareTargetState = st;
     const shareUrl = buildShareUrl(st);
     $('shareUrlInput').value = shareUrl;
     if (st.puzzleId) $('shareDesc').textContent = t('shareDescPuzzle');
@@ -1034,6 +1203,7 @@
     $('undoBtn').onclick = undoMove;
     $('tableUndoBtn').onclick = undoMove;
     $('redoBtn').onclick = forwardMove;
+    if ($('tableRedoBtn')) $('tableRedoBtn').onclick = forwardMove;
     $('tableHintBtn').onclick = triggerHintHighlight;
     $('puzzleHintBtn').onclick = () => {
       const st = currentState();
@@ -1041,8 +1211,8 @@
       showToast(pz ? t(pz.hintKey) : t('noMoveHint'));
     };
     $('autoCompleteBtn').onclick = startAutoComplete;
-    $('newRoundBtn').onclick = () => startNewGame({ rules });
-    $('tableNewBtn').onclick = () => startNewGame({ rules });
+    $('newRoundBtn').onclick = () => startNewGameWithUndo({ rules });
+    $('tableNewBtn').onclick = () => startNewGameWithUndo({ rules });
     $('resultNextBtn').onclick = () => startNewGame({ rules });
     $('resultReplayBtn').onclick = replayCurrentDeal;
     $('replayDealBtn').onclick = replayCurrentDeal;
@@ -1092,7 +1262,10 @@
         $('workspace').dataset.tab = target;
         document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x === b));
         if (target === 'table') renderBoard();
-        if (target === 'eval') renderEval();
+        if (target === 'eval') {
+          if (!evalEnabled) evalEnabled = true;
+          renderEval();
+        }
       });
     });
 
@@ -1104,11 +1277,9 @@
         scoring: $('rScoring').value,
         redeals: Number($('rRedeals').value)
       });
-      feltTheme = $('feltSelect').value;
-      fourColor = $('fourColorToggle').checked;
       rules = nextRules;
       $('modeDialog').close();
-      startNewGame({ rules: nextRules });
+      startNewGameWithUndo({ rules: nextRules });
     };
     $('dealJumpBtn').onclick = () => {
       const num = Math.floor(Number($('dealJumpInput').value));
@@ -1124,9 +1295,7 @@
     };
     const syncFelt = val => { feltTheme = val; applyAppearance(); savePreferencesAndSession(); };
     const syncFour = val => { fourColor = Boolean(val); applyAppearance(); renderBoard(); savePreferencesAndSession(); };
-    $('feltSelect').addEventListener('change', e => syncFelt(e.target.value));
     $('helpFeltSelect').addEventListener('change', e => syncFelt(e.target.value));
-    $('fourColorToggle').addEventListener('change', e => syncFour(e.target.checked));
     $('helpFourColor').addEventListener('change', e => syncFour(e.target.checked));
 
     // IO Record Dialog
@@ -1165,6 +1334,16 @@
 
     // Share Dialog actions
     $('shareCopyLinkBtn').onclick = () => copyText($('shareUrlInput').value);
+    $('shareCopyChallengeBtn').onclick = () => {
+      const st = shareTargetState || currentState();
+      const dealLabel = st.puzzleId ? t(Core.getPuzzle(st.puzzleId).titleKey) : (st.dailyKey ? `${t('modeDaily')} ${st.dailyKey}` : `#${st.seed}`);
+      const report = t('challengeReport', {
+        deal: dealLabel,
+        moves: st.moves,
+        time: formatTime(elapsedSec)
+      }) + '\n' + $('shareUrlInput').value;
+      copyText(report);
+    };
     $('shareCopyRecordBtn').onclick = () => {
       const rec = Core.exportRecord(history[0], movesLog.slice(0, cursor), { elapsedSec, score: currentState().score });
       copyText(rec);

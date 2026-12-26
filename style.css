@@ -189,6 +189,13 @@ button, select, input, textarea { font: inherit; color: inherit; }
   flex-wrap: wrap;
   flex-shrink: 0;
 }
+.meta-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
 .rule-tag {
   font-size: 0.72rem;
   font-weight: 600;
@@ -198,6 +205,22 @@ button, select, input, textarea { font: inherit; color: inherit; }
   border: 1px solid var(--felt-border);
   color: var(--felt-muted);
   white-space: nowrap;
+}
+.challenge-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(240, 201, 105, 0.22);
+  border: 1px solid #f0c969;
+  color: #fff2c2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+html[data-felt="linen"] .challenge-badge {
+  background: rgba(181, 108, 24, 0.14);
+  border-color: #b56c18;
+  color: #6b3e09;
 }
 .hud-group { display: flex; align-items: center; gap: 6px; }
 .hud-pill {
@@ -412,7 +435,7 @@ html[data-felt="linen"] .tableau-col {
   pointer-events: none;
 }
 
-/* Bottom Felt Quick Controls */
+/* Bottom Felt Quick Controls (Desktop shows Auto Complete only; Mobile shows full quick dock) */
 .table-bottom-bar {
   display: flex;
   align-items: center;
@@ -420,6 +443,10 @@ html[data-felt="linen"] .tableau-col {
   gap: 6px;
   flex-shrink: 0;
   flex-wrap: nowrap;
+}
+@media (min-width: 960px) {
+  .table-bottom-bar:not(.has-auto) { display: none; }
+  .table-bottom-bar .mobile-only-btn { display: none; }
 }
 .felt-btn {
   min-height: 40px;
@@ -642,6 +669,16 @@ html[data-felt="linen"] .tableau-col {
   color: var(--muted);
 }
 .status-pill.on { background: #d8ebe0; color: #1f4d35; }
+.eval-level-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.eval-level-row .level-select { height: 32px; font-size: 0.8rem; }
 .eval-solver-row { margin-bottom: 8px; font-size: 0.78rem; color: var(--muted); }
 .eval-body { font-size: 0.8rem; display: flex; flex-direction: column; gap: 7px; }
 .eval-empty { margin: 0; color: var(--muted); }
@@ -857,15 +894,36 @@ html[data-felt="linen"] .tableau-col {
   max-width: calc(100vw - 24px);
   text-align: center;
 }
+.app-toast.has-action {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+}
+.toast-action-btn {
+  min-height: 32px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: #f0c969;
+  color: #232018;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.toast-action-btn:hover { opacity: 0.92; }
 
-/* Mobile <= 959px: Full-Viewport 7-Col Klondike + 3 Lightweight Tabs (0px horizontal overflow) */
+/* Mobile <= 959px: Single-Row Header + Full-Viewport 7-Col Klondike + 3 Lightweight Tabs (0px horizontal overflow) */
 @media (max-width: 959px) {
-  .topbar { flex-wrap: wrap; padding: 4px 8px 6px; gap: 5px; }
-  .brand-row { width: 100%; justify-content: flex-start; gap: 6px; }
-  .app-title { font-size: 1rem; }
-  .top-controls { width: 100%; justify-content: space-between; }
-  .level-select { flex: 0 0 auto; min-width: 70px; }
-  .lang-select { flex: 1 1 auto; min-width: 7.4rem; white-space: nowrap; }
+  .topbar { flex-wrap: nowrap; padding: 4px 8px; gap: 6px; }
+  .brand-row { flex: 1 1 auto; width: auto; justify-content: flex-start; gap: 5px; min-width: 0; }
+  .app-title { font-size: 0.96rem; overflow: hidden; text-overflow: ellipsis; }
+  .mode-badge { font-size: 0.68rem; padding: 1px 6px; flex-shrink: 0; }
+  .version-tag { font-size: 0.66rem; flex-shrink: 0; }
+  .top-controls { width: auto; flex-shrink: 0; gap: 4px; }
+  .top-controls .icon-btn { width: 44px; height: 44px; min-width: 44px; }
 
   .workspace { grid-template-columns: minmax(0, 1fr); padding: 4px 6px 6px; gap: 0; }
   .pane-side { display: none; }
@@ -895,7 +953,8 @@ html[data-felt="linen"] .tableau-col {
   .tableau-col { border-radius: 5px; min-height: 70px; }
   .hud-group { gap: 3px; }
   .hud-pill { padding: 1px 6px; font-size: 0.7rem; }
-  .felt-btn { min-height: 38px; padding: 0 9px; font-size: 0.78rem; }
+  .table-bottom-bar { gap: 4px; flex-wrap: wrap; }
+  .felt-btn { min-height: 44px; padding: 0 8px; font-size: 0.74rem; flex: 1 1 auto; }
   .rules-grid, .puzzle-list { grid-template-columns: minmax(0, 1fr); }
   .side-toolbar { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr); }
   .tool-btn { font-size: 0.72rem; padding: 0 4px; }

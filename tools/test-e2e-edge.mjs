@@ -160,6 +160,16 @@ try {
   await wait(100);
   assert.equal(await desk.client.eval(`window.SolitaireApp.getState().moves`), 1);
 
+  // New Deal Undo Protection (R099): clicking New with active progress shows restore action toast
+  const prevSeed = await desk.client.eval(`window.SolitaireApp.getState().seed`);
+  await desk.client.eval(`document.getElementById('newRoundBtn').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`document.querySelector('#appToast .toast-action-btn') !== null`), true, 'New deal must offer restore toast button');
+  await desk.client.eval(`document.querySelector('#appToast .toast-action-btn').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`window.SolitaireApp.getState().moves`), 1, 'Restore previous deal must recover moves');
+  assert.equal(await desk.client.eval(`window.SolitaireApp.getState().seed`), prevSeed, 'Restore previous deal must recover seed');
+
   // Enable Eval ("◎ 評估") and verify top-3 recommendations + solver toggle
   await desk.client.eval(`document.getElementById('evalToggleBtn').click()`);
   await wait(250);
@@ -216,12 +226,16 @@ try {
 
   const mInfo = await mob.client.eval(`({
     overflowTable: document.documentElement.scrollWidth - window.innerWidth,
+    topbarHeight: Math.round(document.querySelector('.topbar').getBoundingClientRect().height),
     colCount: document.querySelectorAll('#tableauGrid .tableau-col').length,
     colWidths: [...document.querySelectorAll('#tableauGrid .tableau-col')].map(el => Math.round(el.getBoundingClientRect().width)),
-    tabCount: document.querySelectorAll('.mobile-tabs .tab-btn').length
+    tabCount: document.querySelectorAll('.mobile-tabs .tab-btn').length,
+    hasMobileRedo: getComputedStyle(document.getElementById('tableRedoBtn')).display !== 'none'
   })`);
   assert.equal(mInfo.colCount, 7);
   assert.equal(mInfo.tabCount, 3);
+  assert.equal(mInfo.hasMobileRedo, true, 'Mobile table bar must show Forward button');
+  assert.ok(mInfo.topbarHeight <= 58, `Mobile topbar must stay single-row (got ${mInfo.topbarHeight}px)`);
   assert.ok(mInfo.overflowTable <= 0, `Mobile table overflow: ${mInfo.overflowTable}px`);
   assert.ok(mInfo.colWidths.every(w => w >= 42), `Mobile columns too narrow: ${mInfo.colWidths.join(',')}`);
 

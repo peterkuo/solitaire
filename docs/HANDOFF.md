@@ -10,7 +10,7 @@
 ## 檔案分工、資料保存、版本與快取機制
 - 共用沿用母版 `big-two`：`poker-cards.js`（標準牌 ID、純 SVG 大角標與四色花色）、`qr.js`（`QrEncode`）。
 - 遊戲核心與 UI：`solitaire-core.js`、`solitaire-ai.js`、`app.js`、`locales.js`、`style.css`、`index.html`。
-- 基礎設施：`version.js`（`v001`）、`sw.js`（瀏覽器／主畫面雙快取＋R037 `from=webApps`）、`site.js`（GoatCounter `/solitaire/`）、`download.js`（`Ctrl+S`/`⌘S`）、`versions.js`（按需載入歷史版本）、`offline.html`。
+- 基礎設施：`version.js`（`v002`）、`sw.js`（瀏覽器／主畫面雙快取＋R037 `from=webApps`）、`site.js`（GoatCounter `/solitaire/`）、`download.js`（`Ctrl+S`/`⌘S`）、`versions.js`（按需載入歷史版本）、`offline.html`。
 - 資料保存：`localStorage` key `solitaire:state:v1`（`schemaVersion: 1`，`try/catch` 安全包裝，Draw 1 / Draw 3 累計戰績分離保存，支援中斷恢復）。
 
 ## 單檔離線版產生與驗收、授權和素材來源
@@ -77,3 +77,26 @@ node tools/catalog.mjs --refresh
   - `node tools/test-differential.mjs`：200 deals × 5 rule sets, 155554 checks, 0 mismatches
   - `node tools/test-e2e-edge.mjs`：PASS（desktop/mobile 0px overflow, auto-complete 52/52, offline file:// OK, errors=0）
 - `[KNOWN_BUGS_CANDIDATE]` [重玩統計與自動步進空轉] 重玩／匯入牌局只清終局計數鎖（`countedWonKey`）未同步重設開局計數鎖（`countedStartedKey`）會讓勝率超過 100%，且自動收牌／代打 `setTimeout` 迴圈未檢查動作回傳值會在失敗時無限空轉 -> 開局／終局計數旗標必於狀態重置／匯入時成對同步，所有自動步進計時器必於 commit 失敗時立即中止。
+
+## `v002` 產品評審修繕（2026-12-26，依 `docs/REVIEW.md` Top 3 與關鍵 Bug）
+- **UI 減法與手機單列頂欄**：
+  - 將 `#levelSelect` 移入 `.panel-eval`（◎ 評估面板內），將 `#language` 移入 `#helpDialog` 頂端偏好區，並移除 `#modeDialog` 重複的外觀設定（`#feltSelect`、`#fourColorToggle`），統一由 `？` 管理語言與外觀。
+  - 手機 `<= 959px` 頂欄維持單列不換行（高度 ≤ 58px、圖示熱區 44×44px），桌機隱藏重複的 `.table-bottom-bar` 按鈕（僅於 `Auto Complete` 出現時顯示），手機 `.table-bottom-bar` 補齊 `#tableRedoBtn`（`↷ 前進`）且 44px 觸控高度；移除 `#autoCompleteBtn` 靜態與 18 語系 `✨` 前綴。
+  - `#evalBody` 未啟用時顯示一鍵「啟用 ◎ 評估」按鈕，手機切進 `#tabEval` 時自動啟用評估。
+- **防呆與邏輯修補**：
+  - 開新局防誤觸還原（R099）：進行中牌局（`moves > 0 && !won`）按新局或切換規則套用時，於 Top-Layer Toast（R098）提供 5.5 秒「還原上一局」按鈕，可無損救回整局步數與計時。
+  - 補齊 `markGameWonIfNeeded()` 保底呼叫 `markGameStartedIfNeeded()` 與 `renderStats()` 勝率上限 100% 防護；`undoMove()`、`forwardMove()`、`jumpToStep()` 補齊計時器恢復與即時存檔。
+  - 移除 `bindCardPointer` 雙擊競態並加入 180ms 連點保護，避免快速連點誤觸剛翻開的新牌。
+  - `canAutoComplete()` 與 `getNextAutoCompleteMove()` 擴充支援 Draw 3 全明牌安全循環收牌（含狀態集合防無窮迴圈）。
+- **傳播與耐玩度**：
+  - `WINNING_SEEDS_D1` 擴充至 300 副、`WINNING_SEEDS_D3` 擴充至 200 副（皆經 AI 求解實測可解）。
+  - `buildShareHash` / `parseShareHash` 支援挑戰目標參數（`&bm=<步數>&bt=<秒數>`），開局顯示 `#challengeBadge` 目標徽章，破關比較是否超越目標；`#shareDialog` 新增 `#shareCopyChallengeBtn`（一鍵複製戰報文字）。
+  - 補齊 18 語系新鍵值並重建離線單檔 `offline.html`。
+- **測試與驗收（全部 PASS）**：
+  - `node --test tools/verify.mjs`：16/16 pass
+  - `node tools/test-record-share.mjs`：PASS（含 `bm/bt` 挑戰基準、300/200 種子池與 Draw 3 自動收牌）
+  - `node tools/test-properties.mjs`：PASS（210 zero-peek isolation checks OK）
+  - `node tools/state-test.mjs`：PASS（1000 games, 0 errors）
+  - `node tools/test-e2e-edge.mjs`：PASS（desktop/mobile 0px overflow、單列頂欄、新局 Toast 還原、自動收牌 52/52、offline file:// OK、errors=0）
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs solitaire`：0 error(s), 0 warn(s)
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs solitaire`：5/5 gates PASS

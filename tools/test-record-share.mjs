@@ -44,6 +44,42 @@ assert.equal(parsedDaily.dailyKey, '20261225');
 const pzHash = Core.buildShareHash(Core.createGame({ puzzleId: 'pz5-foundation-pullback' }));
 assert.equal(Core.parseShareHash(pzHash).puzzleId, 'pz5-foundation-pullback');
 
+// Challenge benchmark hash roundtrip (bm / bt)
+const benchHash = Core.buildShareHash(dA, { bestMoves: 92, bestTime: 108 });
+assert.match(benchHash, /&bm=92&bt=108$/);
+const parsedBench = Core.parseShareHash(benchHash);
+assert.deepEqual(parsedBench.benchmark, { moves: 92, time: 108 });
+
+// Winning seed pool expansion & Draw-3 Auto Complete check
+assert.ok(Core.WINNING_SEEDS_D1.length >= 300, 'D1 winning seed pool should be >= 300');
+assert.ok(Core.WINNING_SEEDS_D3.length >= 200, 'D3 winning seed pool should be >= 200');
+{
+  // Construct a Draw-3 all-face-up state with 3 cards in stock that can auto-complete
+  const d3State = {
+    stock: [Core.makeCard(2, 12), Core.makeCard(1, 12), Core.makeCard(0, 12)],
+    waste: [],
+    foundations: [
+      Array.from({ length: 12 }, (_, f) => Core.makeCard(0, f)),
+      Array.from({ length: 12 }, (_, f) => Core.makeCard(1, f)),
+      Array.from({ length: 12 }, (_, f) => Core.makeCard(2, f)),
+      Array.from({ length: 12 }, (_, f) => Core.makeCard(3, f))
+    ],
+    tableau: [[{ id: Core.makeCard(3, 12), up: true }], [], [], [], [], [], []],
+    rules: { drawCount: 3, dealMode: 'winning', scoring: 'standard', redeals: -1 },
+    dealNumber: 1, seed: 1, dailyKey: null, puzzleId: null,
+    moves: 10, score: 100, redealsUsed: 0, won: false, seenStockIds: [], lastMove: null
+  };
+  assert.equal(Core.verifyConservation(d3State), true);
+  assert.equal(Core.canAutoComplete(d3State), true, 'Draw-3 all-face-up trivial stock must allow Auto Complete');
+  let cur = d3State;
+  for (let i = 0; i < 20 && !cur.won; i++) {
+    const mv = Core.getNextAutoCompleteMove(cur);
+    assert.ok(mv, 'Draw-3 auto complete must return a valid move');
+    cur = Core.applyMove(cur, mv);
+  }
+  assert.equal(cur.won, true, 'Draw-3 auto complete must finish to 52/52');
+}
+
 // Malicious / invalid URL hash must safely return null or fallback rules
 assert.equal(Core.parseShareHash('#deal=<script>alert(1)</script>'), null);
 assert.equal(Core.parseShareHash('#puzzle=nonexistent'), null);
