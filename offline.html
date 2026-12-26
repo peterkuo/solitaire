@@ -179,6 +179,45 @@ button, select, input, textarea { font: inherit; color: inherit; }
   overflow: hidden;
 }
 
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .klondike-top,
+  .tableau-grid {
+    width: 100%;
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+  .pile-slot { max-height: clamp(128px, 23dvh, 210px); }
+  .foundation-slot::before,
+  .stock-slot.empty-ok::after { font-size: 2.1rem; }
+}
+
 .pane-table { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .table-felt {
   position: relative;
@@ -289,6 +328,7 @@ html[data-felt="linen"] .challenge-badge {
 }
 .stock-slot {
   cursor: pointer;
+  pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -329,11 +369,14 @@ html[data-felt="linen"] .challenge-badge {
   justify-content: flex-start;
   align-items: stretch;
   overflow: visible;
+  pointer-events: none;
+  z-index: 0;
 }
 .waste-fan {
   position: relative;
   width: 100%;
   height: 100%;
+  pointer-events: none;
 }
 .waste-card {
   position: absolute;
@@ -346,13 +389,20 @@ html[data-felt="linen"] .challenge-badge {
   background: transparent;
   border-radius: 7px;
   cursor: pointer;
+  pointer-events: auto;
   user-select: none;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 .waste-card.is-back { pointer-events: none; }
-.waste-card.top-card { z-index: 3; }
+.waste-card.top-card { z-index: 3; pointer-events: auto; }
 
+.foundation-slot {
+  pointer-events: none;
+}
+.foundation-slot:not(.has-cards) {
+  z-index: 0;
+}
 .foundation-slot::before {
   content: attr(data-suit-glyph);
   font-size: 1.6rem;
@@ -366,6 +416,7 @@ html[data-felt="linen"] .challenge-badge {
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: auto;
 }
 .foundation-slot.drop-valid,
 .tableau-col.drop-valid {
@@ -392,6 +443,10 @@ html[data-felt="linen"] .challenge-badge {
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.08);
   border: 1px dashed rgba(246, 243, 235, 0.14);
+  pointer-events: none;
+}
+.tableau-col:not(.has-cards) {
+  z-index: 0;
 }
 html[data-felt="linen"] .tableau-col {
   background: rgba(44, 42, 38, 0.05);
@@ -417,6 +472,7 @@ html[data-felt="linen"] .tableau-col {
 .tcard.face-down { cursor: default; pointer-events: none; }
 .tcard.face-up {
   cursor: grab;
+  pointer-events: auto;
   touch-action: none;
 }
 .tcard.face-up:active { cursor: grabbing; }
@@ -676,13 +732,22 @@ html[data-felt="linen"] .tableau-col {
 
 /* Evaluation Panel */
 .status-pill {
-  font-size: 0.7rem;
-  padding: 1px 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
 }
-.status-pill.on { background: #d8ebe0; color: #1f4d35; }
+.status-pill:hover { background: var(--surface); border-color: var(--accent); color: var(--ink); }
+.status-pill.on { background: #d8ebe0; border-color: #84b89a; color: #1f4d35; }
 .eval-level-row {
   display: flex;
   align-items: center;
@@ -750,21 +815,32 @@ html[data-felt="linen"] .tableau-col {
   align-items: center;
   justify-content: center;
   padding: 12px;
-  z-index: 20;
+  z-index: 30;
 }
 .result-card {
+  position: relative;
   width: min(440px, 100%);
   background: var(--surface);
   color: var(--ink);
   border-radius: 14px;
   border: 1px solid var(--line);
-  padding: 16px;
+  padding: 18px 20px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   text-align: center;
 }
-.result-title { margin: 0; font-size: 1.25rem; }
+.result-close-btn {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.05rem;
+}
+.result-title { margin: 0; padding-inline: 28px; font-size: 1.25rem; }
 .result-sub { margin: 0; font-size: 0.86rem; color: var(--muted); }
 .result-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 
@@ -1063,6 +1139,7 @@ html[data-felt="linen"] .tableau-col {
           <!-- Victory Overlay -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title" data-text="wonTitle">Congratulations!</h2>
               <p id="resultSub" class="result-sub"></p>
               <div class="result-actions">
@@ -1128,7 +1205,7 @@ html[data-felt="linen"] .tableau-col {
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill" data-text="evalOff">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false" data-text="evalOff">Off</button>
           </div>
           <label class="eval-level-row">
             <span data-text="levelLabel">Hint Engine Level</span>
@@ -4671,6 +4748,7 @@ if (typeof module !== 'undefined' && module.exports) {
   let challengeTarget = null;
   let shareTargetState = null;
   let dragState = null;
+  let resultDismissed = false;
 
   // ---------- Localization ----------
   function resolveLang() {
@@ -4750,6 +4828,8 @@ if (typeof module !== 'undefined' && module.exports) {
     if (shareBtn) { shareBtn.title = t('share'); shareBtn.setAttribute('aria-label', t('share')); }
     const helpBtn = $('help');
     if (helpBtn) { helpBtn.title = t('help'); helpBtn.setAttribute('aria-label', t('help')); }
+    const resClose = $('resultCloseBtn');
+    if (resClose) { resClose.title = t('close'); resClose.setAttribute('aria-label', t('close')); }
 
     renderAll();
   }
@@ -4917,6 +4997,7 @@ if (typeof module !== 'undefined' && module.exports) {
     lastTapMoveTime = 0;
     countedStartedKey = null;
     countedWonKey = null;
+    resultDismissed = false;
     challengeTarget = o.benchmark || null;
     if ($('roundResult')) $('roundResult').hidden = true;
     savePreferencesAndSession();
@@ -4937,6 +5018,7 @@ if (typeof module !== 'undefined' && module.exports) {
     countedWonKey = snap.countedWonKey;
     challengeTarget = snap.challengeTarget;
     hintHighlight = null;
+    resultDismissed = false;
     const cur = currentState();
     if (cur && !cur.won && cur.moves > 0) ensureTimerStarted();
     if ($('roundResult')) $('roundResult').hidden = !(cur && cur.won);
@@ -4984,59 +5066,10 @@ if (typeof module !== 'undefined' && module.exports) {
     lastTapMoveTime = 0;
     countedStartedKey = null;
     countedWonKey = null;
-    challengeTarget = o.benchmark || null;
+    resultDismissed = false;
     if ($('roundResult')) $('roundResult').hidden = true;
     savePreferencesAndSession();
     renderAll();
-  }
-
-  function restoreAbandonedGame() {
-    if (!lastAbandonedGame) return;
-    const snap = lastAbandonedGame;
-    lastAbandonedGame = null;
-    cleanup();
-    history = snap.history.map(Core.cloneState);
-    movesLog = snap.movesLog.slice();
-    cursor = snap.cursor;
-    elapsedSec = snap.elapsedSec;
-    rules = { ...snap.rules };
-    countedStartedKey = snap.countedStartedKey;
-    countedWonKey = snap.countedWonKey;
-    challengeTarget = snap.challengeTarget;
-    hintHighlight = null;
-    const cur = currentState();
-    if (cur && !cur.won && cur.moves > 0) ensureTimerStarted();
-    if ($('roundResult')) $('roundResult').hidden = !(cur && cur.won);
-    savePreferencesAndSession();
-    renderAll();
-    showToast(t('restoredPrevDeal'));
-  }
-
-  function startNewGameWithUndo(opts) {
-    const st = currentState();
-    const hadProgress = Boolean(st && st.moves > 0 && !st.won);
-    if (hadProgress) {
-      lastAbandonedGame = {
-        history: history.map(Core.cloneState),
-        movesLog: movesLog.slice(),
-        cursor,
-        elapsedSec,
-        rules: { ...rules },
-        countedStartedKey,
-        countedWonKey,
-        challengeTarget: challengeTarget ? { ...challengeTarget } : null
-      };
-    } else {
-      lastAbandonedGame = null;
-    }
-    startNewGame(opts);
-    if (hadProgress) {
-      showToast(t('newDealToast'), {
-        actionText: t('restorePrevDeal'),
-        onAction: restoreAbandonedGame,
-        duration: 5500
-      });
-    }
   }
 
   function markGameStartedIfNeeded(st) {
@@ -5081,7 +5114,10 @@ if (typeof module !== 'undefined' && module.exports) {
     movesLog.push(next.lastMove);
     cursor = history.length - 1;
     hintHighlight = null;
-    if (next.won) markGameWonIfNeeded(next);
+    if (next.won) {
+      resultDismissed = false;
+      markGameWonIfNeeded(next);
+    }
     savePreferencesAndSession();
     renderAll();
     return true;
@@ -5107,7 +5143,10 @@ if (typeof module !== 'undefined' && module.exports) {
     cursor += 1;
     hintHighlight = null;
     const cur = currentState();
-    if (cur.won) markGameWonIfNeeded(cur);
+    if (cur.won) {
+      resultDismissed = false;
+      markGameWonIfNeeded(cur);
+    }
     else if (cur.moves > 0) ensureTimerStarted();
     savePreferencesAndSession();
     renderAll();
@@ -5120,7 +5159,10 @@ if (typeof module !== 'undefined' && module.exports) {
     cursor = target;
     hintHighlight = null;
     const cur = currentState();
-    if (cur.won) stopTimer();
+    if (cur.won) {
+      resultDismissed = false;
+      stopTimer();
+    }
     else if (cur.moves > 0) ensureTimerStarted();
     if ($('roundResult')) $('roundResult').hidden = !cur.won;
     savePreferencesAndSession();
@@ -5378,7 +5420,7 @@ if (typeof module !== 'undefined' && module.exports) {
         }
       }
       $('resultSub').textContent = subText;
-      resEl.hidden = false;
+      resEl.hidden = resultDismissed;
     } else {
       resEl.hidden = true;
     }
@@ -5582,6 +5624,8 @@ if (typeof module !== 'undefined' && module.exports) {
     const mBar = $('mobileEvalBar');
     btn.setAttribute('aria-pressed', evalEnabled ? 'true' : 'false');
     pill.textContent = evalEnabled ? t('evalOn') : t('evalOff');
+    pill.setAttribute('aria-pressed', evalEnabled ? 'true' : 'false');
+    pill.setAttribute('aria-label', `${t('evalTitle')} — ${evalEnabled ? t('evalOn') : t('evalOff')}`);
     pill.classList.toggle('on', evalEnabled);
 
     if (!evalEnabled) {
@@ -5820,6 +5864,10 @@ if (typeof module !== 'undefined' && module.exports) {
     $('tableNewBtn').onclick = () => startNewGameWithUndo({ rules });
     $('resultNextBtn').onclick = () => startNewGame({ rules });
     $('resultReplayBtn').onclick = replayCurrentDeal;
+    $('resultCloseBtn').onclick = () => {
+      resultDismissed = true;
+      $('roundResult').hidden = true;
+    };
     $('replayDealBtn').onclick = replayCurrentDeal;
     $('dailyBtn').onclick = () => startNewGame({ dailyKey: Core.getTodayKey(), rules });
     $('modeDailyBtn').onclick = () => { $('modeDialog').close(); startNewGame({ dailyKey: Core.getTodayKey(), rules }); };
@@ -5833,6 +5881,10 @@ if (typeof module !== 'undefined' && module.exports) {
       if (evalEnabled && window.innerWidth > 959) {
         setSideTab('eval');
       }
+    };
+    $('evalStatusTag').onclick = () => {
+      evalEnabled = !evalEnabled;
+      renderEval();
     };
     $('allowSolverToggle').addEventListener('change', e => {
       allowSolver = e.target.checked;
@@ -5925,6 +5977,7 @@ if (typeof module !== 'undefined' && module.exports) {
         const importedSt = currentState();
         countedStartedKey = null;
         countedWonKey = importedSt && importedSt.won ? gameKeyOf(importedSt) : null;
+        resultDismissed = false;
         if (!importedSt.puzzleId) rules = { ...importedSt.rules };
         hintHighlight = null;
         $('ioStatus').textContent = t('recordLoaded');

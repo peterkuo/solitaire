@@ -100,3 +100,17 @@ node tools/catalog.mjs --refresh
   - `node tools/test-e2e-edge.mjs`：PASS（desktop/mobile 0px overflow、單列頂欄、新局 Toast 還原、自動收牌 52/52、offline file:// OK、errors=0）
   - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs solitaire`：0 error(s), 0 warn(s)
   - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs solitaire`：5/5 gates PASS
+
+## UI / 版面新規範對齊（2026-12-27，對齊最新 `POKER-GAME-SPEC.md`）
+- **桌機 `>= 960px` 左側 100% 全滿屏大牌桌**（`style.css`）：採 CSS Grid ＋ `.workspace { display: contents }`，將 `.topbar`（標題、模式徽章、版號署名、分享、`?`）收進右側欄（`308px–344px`）最上方，左側牌桌從頂到底 100% 滿屏（`1280×800` 下占寬 `71.3%`），並移除 `.pile-slot` 過緊高度上限（桌機放寬至 `clamp(128px, 23dvh, 210px)`、欄寬 `120px` 與下方 tableau 欄對齊），桌機／手機 `0px` 水平溢出。
+- **座位方位標示**：本專案為單人經典接龍，依規範略過多人家別／方位標示。
+- **疊牌與空槽零遮擋（Pointer-Events Isolation）＋ 座標 Hit-Test**（`style.css`、`tools/test-e2e-edge.mjs`）：`.waste-slot`、`.waste-fan`、`.foundation-slot`、`.tableau-col` 外層與空槽均設 `pointer-events: none`（空槽同步 `z-index: 0`），僅實際存在之可見牌按鈕（`.stock-slot`、`.waste-card.top-card`、`.foundation-slot .kcard-btn`、`.tcard.face-up`）設 `pointer-events: auto`；E2E 以 `document.elementFromPoint` 驗證各欄上層明牌與 waste 頂牌上下半部皆正確命中。
+- **消滅偽按鈕 ＋ 結算彈窗 `×` 關閉鍵**（`index.html`、`style.css`、`app.js`）：
+  - `#evalStatusTag` 由 `<span>` 改為真正可點擊切換的 `<button type="button" aria-pressed="...">`，點擊同步切換評估開關並更新文字與 UI。
+  - `#roundResult` 結算覆蓋彈窗新增低調 `#resultCloseBtn`（`×` 關閉鍵，隨 18 語系 `close` 更新 `aria-label`/`title`，並以 `resultDismissed` 防止重繪彈回），方便先檢視最終牌面再決定重玩；提高遮罩 `z-index: 30`。
+- **順手修復既有 Bug**（`app.js`）：移除 `replayCurrentDeal()` 內未定義 `o.benchmark` 導致的 `ReferenceError`，並刪除重複宣告的 `restoreAbandonedGame()` / `startNewGameWithUndo()`。
+- **驗證結果（全 PASS）**：
+  - `node tools/offline.mjs`：已重建 `offline.html`
+  - `node --test tools/verify.mjs`：16/16 pass
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs C:\projects\webApp\solitaire`：0 error(s), 0 warn(s)
+  - `node tools/test-e2e-edge.mjs`：`PASS e2e-edge: desktop(1280x800)=0px (fullH=true, wRatio=0.713, card=120px), hitTest=OK, evalPill=BUTTON, resultClose=OK, mobile(390x844)=0px (7cols=50px, 3tabs), auto-complete=52/52, qr-svg=184x184, undo/fwd/io/deeplink=OK, offline-file=OK, errors=0`

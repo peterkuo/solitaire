@@ -126,33 +126,84 @@ try {
   await desk.client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await wait(800);
 
-  const dInfo = await desk.client.eval(`({
-    lang: document.documentElement.lang,
-    version: document.getElementById('version')?.textContent,
-    overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-    hasSide: getComputedStyle(document.querySelector('.pane-side')).display !== 'none',
-    mobileTabsHidden: getComputedStyle(document.querySelector('.mobile-tabs')).display === 'none',
-    cardSvgs: document.querySelectorAll('#tableauGrid svg.pcard-svg').length,
-    undoText: document.getElementById('undoBtn')?.textContent,
-    fwdText: document.getElementById('redoBtn')?.textContent,
-    moreAppsHref: document.getElementById('moreAppsLink')?.getAttribute('href'),
-    state: window.SolitaireApp?.getState()
-  })`);
+  const dInfo = await desk.client.eval(`(() => {
+    const shell = document.querySelector('.app-shell').getBoundingClientRect();
+    const topbar = document.querySelector('.topbar').getBoundingClientRect();
+    const table = document.querySelector('.pane-table').getBoundingClientRect();
+    const f0El = document.getElementById('f0');
+    const f0Style = getComputedStyle(f0El);
+    const f0Rect = f0El.getBoundingClientRect();
+    const col0Rect = document.getElementById('col0').getBoundingClientRect();
+    const evalPill = document.getElementById('evalStatusTag');
+    // Hit-test exposed tableau cards at upper & lower halves
+    const hitIssues = [];
+    for (let c = 0; c < 7; c++) {
+      const cards = [...document.querySelectorAll('#col' + c + ' .tcard.face-up')];
+      if (cards.length > 0) {
+        const topCard = cards[cards.length - 1];
+        const r = topCard.getBoundingClientRect();
+        for (const frac of [0.25, 0.78, 0.9]) {
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * frac);
+          if (hit !== topCard && !topCard.contains(hit)) {
+            hitIssues.push('col' + c + ' frac=' + frac + ' hit=' + (hit?.className || hit?.tagName));
+          }
+        }
+      }
+    }
+    return {
+      lang: document.documentElement.lang,
+      version: document.getElementById('version')?.textContent,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      hasSide: getComputedStyle(document.querySelector('.pane-side')).display !== 'none',
+      mobileTabsHidden: getComputedStyle(document.querySelector('.mobile-tabs')).display === 'none',
+      tableTopAligned: Math.abs(table.top - topbar.top) <= 2,
+      tableFullHeight: table.height >= shell.height - 24,
+      tableWidthRatio: +(table.width / window.innerWidth).toFixed(3),
+      slotWidth: Math.round(f0Rect.width),
+      colWidth: Math.round(col0Rect.width),
+      f0PointerEvents: f0Style.pointerEvents,
+      f0ZIndex: f0Style.zIndex,
+      evalPillTag: evalPill?.tagName,
+      hitIssues,
+      cardSvgs: document.querySelectorAll('#tableauGrid svg.pcard-svg').length,
+      undoText: document.getElementById('undoBtn')?.textContent,
+      fwdText: document.getElementById('redoBtn')?.textContent,
+      moreAppsHref: document.getElementById('moreAppsLink')?.getAttribute('href'),
+      state: window.SolitaireApp?.getState()
+    };
+  })()`);
   assert.equal(dInfo.lang, 'zh-TW');
   assert.match(dInfo.version, /^v\d{3,} by TaiOne$/);
   assert.equal(dInfo.overflow, false, 'Desktop horizontal overflow!');
   assert.equal(dInfo.hasSide, true, 'Desktop dual-pane missing!');
   assert.equal(dInfo.mobileTabsHidden, true, 'Mobile tabs must be hidden on desktop!');
+  assert.equal(dInfo.tableTopAligned, true, 'Desktop left table top must align with sidebar topbar!');
+  assert.equal(dInfo.tableFullHeight, true, 'Desktop left table must span 100% full height!');
+  assert.ok(dInfo.tableWidthRatio >= 0.65, `Desktop left table must be >= 65% width (got ${dInfo.tableWidthRatio})`);
+  assert.ok(dInfo.slotWidth >= 108, `Desktop card slot should scale up generously (got ${dInfo.slotWidth}px)`);
+  assert.ok(Math.abs(dInfo.slotWidth - dInfo.colWidth) <= 1, `Top slot width (${dInfo.slotWidth}) must align with tableau column (${dInfo.colWidth})`);
+  assert.equal(dInfo.f0PointerEvents, 'none', 'Empty foundation slot must have pointer-events: none');
+  assert.equal(dInfo.f0ZIndex, '0', 'Empty foundation slot must have z-index: 0');
+  assert.equal(dInfo.evalPillTag, 'BUTTON', 'Eval status capsule must be a real clickable <button>');
+  assert.deepEqual(dInfo.hitIssues, [], 'Tableau card hit-test failed: ' + dInfo.hitIssues.join('; '));
   assert.equal(dInfo.cardSvgs, 28, 'Initial Klondike tableau must render 28 cards');
   assert.match(dInfo.undoText, /悔棋/);
   assert.match(dInfo.fwdText, /前進/);
   assert.doesNotMatch(dInfo.fwdText, /重做/);
   assert.equal(dInfo.moreAppsHref, 'https://peterkuo.github.io/webApps/');
 
-  // Stock draw via click, undo -> forward symmetry
+  // Stock draw via click, waste lower-half hit-test, undo -> forward symmetry
   await desk.client.eval(`document.getElementById('stockPile').click()`);
   await wait(150);
   assert.equal(await desk.client.eval(`window.SolitaireApp.getState().moves`), 1);
+  const wasteHitOk = await desk.client.eval(`(() => {
+    const wc = document.querySelector('#wastePile .waste-card.top-card');
+    if (!wc) return false;
+    const r = wc.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.85);
+    return hit === wc || wc.contains(hit);
+  })()`);
+  assert.equal(wasteHitOk, true, 'Top waste card lower half must pass hit-test');
   await desk.client.eval(`document.getElementById('undoBtn').click()`);
   await wait(100);
   assert.equal(await desk.client.eval(`window.SolitaireApp.getState().moves`), 0);
@@ -170,12 +221,23 @@ try {
   assert.equal(await desk.client.eval(`window.SolitaireApp.getState().moves`), 1, 'Restore previous deal must recover moves');
   assert.equal(await desk.client.eval(`window.SolitaireApp.getState().seed`), prevSeed, 'Restore previous deal must recover seed');
 
-  // Enable Eval ("◎ 評估") and verify top-3 recommendations + solver toggle
+  // Enable Eval ("◎ 評估") and verify top-3 recommendations + clickable status pill toggle
   await desk.client.eval(`document.getElementById('evalToggleBtn').click()`);
   await wait(250);
   const evalTxt = await desk.client.eval(`document.getElementById('evalBody').textContent`);
   assert.ok(evalTxt.length > 12, 'Eval panel should populate');
   assert.ok(await desk.client.eval(`document.querySelectorAll('#evalBody .eval-move-item').length >= 1`), 'Eval must show recommendation buttons');
+  // Click #evalStatusTag pill to toggle off, then back on
+  const pillBefore = await desk.client.eval(`({ pressed: document.getElementById('evalStatusTag').getAttribute('aria-pressed'), text: document.getElementById('evalStatusTag').textContent })`);
+  assert.equal(pillBefore.pressed, 'true');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click()`);
+  await wait(100);
+  const pillOff = await desk.client.eval(`({ pressed: document.getElementById('evalStatusTag').getAttribute('aria-pressed'), text: document.getElementById('evalStatusTag').textContent })`);
+  assert.equal(pillOff.pressed, 'false', 'Clicking #evalStatusTag must turn Eval off');
+  assert.notEqual(pillOff.text, pillBefore.text, 'Clicking #evalStatusTag must update label');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click()`);
+  await wait(100);
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').getAttribute('aria-pressed')`), 'true', 'Clicking #evalStatusTag again must turn Eval back on');
 
   // Share Dialog QR <svg> check
   await desk.client.eval(`document.getElementById('shareBtn').click()`);
@@ -200,6 +262,19 @@ try {
   assert.equal(wonState.won, true, 'Auto Complete must finish pz10-grand-finale');
   assert.equal(wonState.foundationCount, 52);
   assert.equal(await desk.client.eval(`!document.getElementById('roundResult').hidden`), true);
+
+  // Verify × close button dismisses victory overlay cleanly and stays dismissed on re-render
+  await desk.client.eval(`document.getElementById('resultCloseBtn').click()`);
+  await wait(100);
+  assert.equal(await desk.client.eval(`document.getElementById('roundResult').hidden`), true, 'Victory overlay × button must close overlay');
+  // Test Replay Deal button (also guards against removed ReferenceError regression)
+  await desk.client.eval(`document.getElementById('replayDealBtn').click()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`window.SolitaireApp.getState().won`), false, 'Replay Deal must reset puzzle');
+  await desk.client.eval(`document.getElementById('autoCompleteBtn').click()`);
+  await wait(1500);
+  assert.equal(await desk.client.eval(`window.SolitaireApp.getState().won`), true);
+  assert.equal(await desk.client.eval(`!document.getElementById('roundResult').hidden`), true, 'Re-winning must show victory overlay again');
 
   // Test Record Export -> Paste Import roundtrip via #ioDialog
   await desk.client.eval(`document.getElementById('ioBtn').click()`);
@@ -261,7 +336,7 @@ try {
   assert.equal(await off.client.eval(`document.getElementById('moreAppsLink')?.getAttribute('href')`), 'https://peterkuo.github.io/webApps/');
 
   assert.equal(errors.length, 0, 'Browser errors:\n' + errors.join('\n'));
-  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mInfo.overflowTable}px (7cols=${mInfo.colWidths[0]}px, 3tabs), auto-complete=52/52, qr-svg=${qrCheck.w}x${qrCheck.h}, undo/fwd/io/deeplink=OK, offline-file=OK, errors=0`);
+  console.log(`PASS e2e-edge: desktop(1280x800)=0px (fullH=${dInfo.tableFullHeight}, wRatio=${dInfo.tableWidthRatio}, card=${dInfo.slotWidth}px), hitTest=OK, evalPill=BUTTON, resultClose=OK, mobile(390x844)=${mInfo.overflowTable}px (7cols=${mInfo.colWidths[0]}px, 3tabs), auto-complete=52/52, qr-svg=${qrCheck.w}x${qrCheck.h}, undo/fwd/io/deeplink=OK, offline-file=OK, errors=0`);
   desk.client.close(); dl.client.close(); mob.client.close(); off.client.close();
 } finally {
   try { proc.kill('SIGKILL'); } catch { /* ignore */ }
