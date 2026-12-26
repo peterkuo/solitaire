@@ -265,7 +265,7 @@
       if (state.waste.length === 0) return false;
       const card = state.waste[state.waste.length - 1];
       const s = move.suit == null ? suitOf(card) : move.suit;
-      if (s < 0 || s > 3) return false;
+      if (!Number.isInteger(s) || s < 0 || s > 3) return false;
       return canPlaceOnFoundation(card, state.foundations[s], s);
     }
     if (t === 'w2t') {
@@ -282,7 +282,7 @@
       const top = col[col.length - 1];
       if (!top.up) return false;
       const s = move.suit == null ? suitOf(top.id) : move.suit;
-      if (s < 0 || s > 3) return false;
+      if (!Number.isInteger(s) || s < 0 || s > 3) return false;
       return canPlaceOnFoundation(top.id, state.foundations[s], s);
     }
     if (t === 't2t') {
@@ -663,8 +663,8 @@
       foundations: state.foundations.map(f => f.slice()),
       tableau: state.tableau.map(col => col.map(c => ({ id: c.up ? c.id : -1, up: c.up }))),
       rules: { ...state.rules },
-      dealNumber: state.dealNumber,
-      seed: state.seed,
+      dealNumber: state.puzzleId ? state.dealNumber : 0,
+      seed: 0,
       dailyKey: state.dailyKey,
       puzzleId: state.puzzleId,
       moves: state.moves,
@@ -759,7 +759,8 @@
         ? `daily:${initialState.dailyKey}`
         : `seed:${initialState.seed}`;
     const tokens = (movesList || []).map(encodeMoveToken).join(' ');
-    const elapsed = Math.max(0, Math.floor(Number(e.elapsedSec) || 0));
+    const rawElapsed = Number(e.elapsedSec);
+    const elapsed = Number.isFinite(rawElapsed) ? Math.max(0, Math.floor(rawElapsed)) : 0;
     const score = Number.isFinite(Number(e.score)) ? Math.trunc(Number(e.score)) : 0;
     const body = [
       'SOLITAIRE-RECORD v1',
@@ -822,11 +823,12 @@
       states.push(next);
       cur = next;
     }
+    const rawElapsed = Number(kv.elapsed);
     return {
       initialState: initState,
       states,
       moves,
-      elapsedSec: Math.max(0, Math.floor(Number(kv.elapsed) || 0)),
+      elapsedSec: Number.isFinite(rawElapsed) ? Math.max(0, Math.floor(rawElapsed)) : 0,
       score: Number.isFinite(Number(kv.score)) ? Math.trunc(Number(kv.score)) : cur.score
     };
   }
@@ -870,18 +872,18 @@
 
   function verifyConservation(state) {
     const seen = new Array(52).fill(0);
-    for (const c of state.stock) { if (c < 0 || c > 51) return false; seen[c]++; }
-    for (const c of state.waste) { if (c < 0 || c > 51) return false; seen[c]++; }
+    for (const c of state.stock) { if (!Number.isInteger(c) || c < 0 || c > 51) return false; seen[c]++; }
+    for (const c of state.waste) { if (!Number.isInteger(c) || c < 0 || c > 51) return false; seen[c]++; }
     for (let s = 0; s < 4; s++) {
       for (let i = 0; i < state.foundations[s].length; i++) {
         const c = state.foundations[s][i];
-        if (c < 0 || c > 51 || suitOf(c) !== s || faceOf(c) !== i) return false;
+        if (!Number.isInteger(c) || c < 0 || c > 51 || suitOf(c) !== s || faceOf(c) !== i) return false;
         seen[c]++;
       }
     }
     for (let col = 0; col < 7; col++) {
       for (const e of state.tableau[col]) {
-        if (e.id < 0 || e.id > 51) return false;
+        if (!Number.isInteger(e.id) || e.id < 0 || e.id > 51) return false;
         seen[e.id]++;
       }
     }

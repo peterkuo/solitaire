@@ -54,3 +54,26 @@ node tools/catalog.mjs --refresh
 - 待 GitHub 建倉速率限制解除後完成建倉、推送、Pages 啟用與 `webApps` / Local 清單同步。
 - 待實機人工驗證：iPhone / Android 實體機 Safari／Chrome 加入主畫面、頂端安全區、雙指／單指長時間拖曳手感。
 - 下一步：發布驗收完成後，同步回報給撲克總控窗口，繼續家族第 6 款作品。
+
+## 七點式靜態 QA 審查與 1,000 局壓測驗收（2026-12-26）
+- 新增 `tools/state-test.mjs`（引用 `../../webapp-kit/tools/shared-invariants.mjs`）：以固定 Seed 執行 1,000 局壓測（涵蓋 6 種規則變體、10 題經典殘局、10% 重複 `reqId` 冪等、10% 舊 `seq` 丟棄、5% 重連 `controllerEpoch` 切換、每 5 步 JSON 序列化往返與 `getVisibleState` 資訊隔離、52 張牌張守恆、牌譜往返與每 100 局記憶體穩定）。
+- 最小局部 Diff 修復（共 7 項）：
+  1. `solitaire-core.js`：`getVisibleState` 遮蔽 `seed: 0` 與非殘局 `dealNumber: 0`（防側通道種子洩漏）。
+  2. `solitaire-ai.js`：`analyzePosition` 移除將真實 `state.seed` 傳給 `rankMoves` 的側通道參數。
+  3. `solitaire-core.js`：`isLegalMove`（`w2f`/`t2f`）與 `verifyConservation` 補齊 `Number.isInteger` 整數防線。
+  4. `solitaire-core.js`：`exportRecord` / `importRecord` 對 `elapsed` 補齊 `Number.isFinite` 防護（攔截 `1e999` / `Infinity`）。
+  5. `app.js`：`replayCurrentDeal` 同步重置 `countedStartedKey = null`；`boot()` 還原與 `ioImportBtn` 匯入同步對齊 `countedStartedKey` / `countedWonKey`（防重玩勝率 > 100%）。
+  6. `app.js`：新增集中式 `clearDrag()` / `cleanup()`（於開新局、重玩、悔棋、前進、跳步、匯入、`blur`、`pagehide` 清理拖曳幽靈與計時器），`jumpToStep` 終局補呼叫 `stopTimer()`，`startAutoComplete` 補檢 `commitMove` 回傳值防無限空轉。
+  7. `app.js`：`lastClickInfo.key` 納入首張 `cardId`，防止同格換牌誤判雙擊。
+- 驗收結果（全部 0 error）：
+  - `node tools/state-test.mjs`：`PASS: [solitaire] 1000 games, 0 errors`
+  - `node tools/offline.mjs`：已重建 `offline.html`
+  - `node --test tools/verify.mjs`：16/16 pass
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs C:\projects\webApp\solitaire`：`0 error(s), 0 warn(s)`
+  - `node tools/test-properties.mjs`：PASS（210 zero-peek isolation checks OK）
+  - `node tools/test-mutation.mjs`：12/12 KILLED (100%)
+  - `node tools/test-record-share.mjs`：PASS
+  - `node tools/calibrate-levels.mjs`：PASS
+  - `node tools/test-differential.mjs`：200 deals × 5 rule sets, 155554 checks, 0 mismatches
+  - `node tools/test-e2e-edge.mjs`：PASS（desktop/mobile 0px overflow, auto-complete 52/52, offline file:// OK, errors=0）
+- `[KNOWN_BUGS_CANDIDATE]` [重玩統計與自動步進空轉] 重玩／匯入牌局只清終局計數鎖（`countedWonKey`）未同步重設開局計數鎖（`countedStartedKey`）會讓勝率超過 100%，且自動收牌／代打 `setTimeout` 迴圈未檢查動作回傳值會在失敗時無限空轉 -> 開局／終局計數旗標必於狀態重置／匯入時成對同步，所有自動步進計時器必於 commit 失敗時立即中止。

@@ -499,7 +499,7 @@
     const o = opts || {};
     const visited = o.visited || null;
     const vis = Core.getVisibleState(state);
-    const ranked = rankMoves(vis, 6, visited, state.seed);
+    const ranked = rankMoves(vis, 6, visited);
     const recommendations = ranked.slice(0, 3).map(item => ({
       move: item.move,
       label: Core.formatMove(item.move, state),

@@ -245,9 +245,30 @@
     }, 1000);
   }
 
-  function startNewGame(opts) {
+  function clearDrag() {
+    if (!dragState) return;
+    dragState = null;
+    const ghost = $('dragGhost');
+    if (ghost) {
+      ghost.hidden = true;
+      ghost.replaceChildren();
+    }
+    clearDropHighlights();
+    document.querySelectorAll('.is-dragging').forEach(n => n.classList.remove('is-dragging'));
+  }
+
+  function cleanup(opts) {
     stopAutoComplete();
     stopTimer();
+    clearDrag();
+    if (opts && opts.clearToast && toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+  }
+
+  function startNewGame(opts) {
+    cleanup();
     const o = opts || {};
     const targetRules = Core.normalizeRules(o.rules || rules);
     const st = Core.createGame({
@@ -272,13 +293,13 @@
   function replayCurrentDeal() {
     const st = history[0];
     if (!st) return;
-    stopAutoComplete();
-    stopTimer();
+    cleanup();
     history = [Core.cloneState(st)];
     movesLog = [];
     cursor = 0;
     elapsedSec = 0;
     hintHighlight = null;
+    countedStartedKey = null;
     countedWonKey = null;
     if ($('roundResult')) $('roundResult').hidden = true;
     savePreferencesAndSession();
@@ -333,6 +354,7 @@
 
   function undoMove() {
     stopAutoComplete();
+    clearDrag();
     if (cursor <= 0) return;
     cursor -= 1;
     hintHighlight = null;
@@ -343,6 +365,7 @@
 
   function forwardMove() {
     stopAutoComplete();
+    clearDrag();
     if (cursor >= history.length - 1) return;
     cursor += 1;
     hintHighlight = null;
@@ -353,9 +376,11 @@
 
   function jumpToStep(stepIdx) {
     stopAutoComplete();
+    clearDrag();
     const target = Math.max(0, Math.min(history.length - 1, stepIdx));
     cursor = target;
     hintHighlight = null;
+    if (currentState().won) stopTimer();
     if ($('roundResult')) $('roundResult').hidden = !currentState().won;
     renderAll();
   }
@@ -369,7 +394,7 @@
       if (!cur || cur.won) { autoTimerId = null; return; }
       const mv = Core.getNextAutoCompleteMove(cur);
       if (!mv) { autoTimerId = null; return; }
-      commitMove(mv, { fromAuto: true });
+      if (!commitMove(mv, { fromAuto: true })) { autoTimerId = null; return; }
       if (!currentState().won) {
         autoTimerId = setTimeout(step, 68);
       } else {
@@ -737,7 +762,8 @@
       }
       // Click / Double-click smart move
       const now = Date.now();
-      const clickKey = `${ds.area}:${ds.col ?? ''}:${ds.idx ?? ''}:${ds.suit ?? ''}`;
+      const firstCard = ds.cardIds && ds.cardIds.length ? ds.cardIds[0] : '';
+      const clickKey = `${ds.area}:${ds.col ?? ''}:${ds.idx ?? ''}:${ds.suit ?? ''}:${firstCard}`;
       const isDouble = clickKey === lastClickInfo.key && (now - lastClickInfo.time) < 380;
       lastClickInfo = { key: clickKey, time: now };
 
@@ -1117,13 +1143,15 @@
     $('ioImportBtn').onclick = () => {
       try {
         const res = Core.importRecord($('ioTextarea').value);
-        stopAutoComplete();
-        stopTimer();
+        cleanup();
         history = res.states;
         movesLog = res.moves;
         cursor = history.length - 1;
         elapsedSec = res.elapsedSec;
-        if (!currentState().puzzleId) rules = { ...currentState().rules };
+        const importedSt = currentState();
+        countedStartedKey = null;
+        countedWonKey = importedSt && importedSt.won ? gameKeyOf(importedSt) : null;
+        if (!importedSt.puzzleId) rules = { ...importedSt.rules };
         hintHighlight = null;
         $('ioStatus').textContent = t('recordLoaded');
         $('ioDialog').close();
@@ -1170,11 +1198,16 @@
       }
     });
 
-    // Resize adaptive column overlap
+    // Resize adaptive column overlap & lifecycle cleanup
     let resizeRaf = null;
     window.addEventListener('resize', () => {
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       resizeRaf = requestAnimationFrame(() => renderBoard());
+    });
+    window.addEventListener('blur', clearDrag);
+    window.addEventListener('pagehide', () => {
+      if (resizeRaf) { cancelAnimationFrame(resizeRaf); resizeRaf = null; }
+      cleanup({ clearToast: true });
     });
 
     // Fatal error escape hatch (no page reload method literal anywhere)
@@ -1223,6 +1256,8 @@
         movesLog = log;
         cursor = hist.length - 1;
         elapsedSec = Math.max(0, Math.floor(Number(g.elapsedSec) || 0));
+        countedStartedKey = cur.moves > 0 ? gameKeyOf(cur) : null;
+        countedWonKey = cur.won ? gameKeyOf(cur) : null;
         if (!cur.puzzleId) rules = { ...cur.rules };
         renderAll();
         return;

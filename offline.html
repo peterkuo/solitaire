@@ -2860,7 +2860,7 @@ if (typeof module !== 'undefined' && module.exports) {
       if (state.waste.length === 0) return false;
       const card = state.waste[state.waste.length - 1];
       const s = move.suit == null ? suitOf(card) : move.suit;
-      if (s < 0 || s > 3) return false;
+      if (!Number.isInteger(s) || s < 0 || s > 3) return false;
       return canPlaceOnFoundation(card, state.foundations[s], s);
     }
     if (t === 'w2t') {
@@ -2877,7 +2877,7 @@ if (typeof module !== 'undefined' && module.exports) {
       const top = col[col.length - 1];
       if (!top.up) return false;
       const s = move.suit == null ? suitOf(top.id) : move.suit;
-      if (s < 0 || s > 3) return false;
+      if (!Number.isInteger(s) || s < 0 || s > 3) return false;
       return canPlaceOnFoundation(top.id, state.foundations[s], s);
     }
     if (t === 't2t') {
@@ -3258,8 +3258,8 @@ if (typeof module !== 'undefined' && module.exports) {
       foundations: state.foundations.map(f => f.slice()),
       tableau: state.tableau.map(col => col.map(c => ({ id: c.up ? c.id : -1, up: c.up }))),
       rules: { ...state.rules },
-      dealNumber: state.dealNumber,
-      seed: state.seed,
+      dealNumber: state.puzzleId ? state.dealNumber : 0,
+      seed: 0,
       dailyKey: state.dailyKey,
       puzzleId: state.puzzleId,
       moves: state.moves,
@@ -3354,7 +3354,8 @@ if (typeof module !== 'undefined' && module.exports) {
         ? `daily:${initialState.dailyKey}`
         : `seed:${initialState.seed}`;
     const tokens = (movesList || []).map(encodeMoveToken).join(' ');
-    const elapsed = Math.max(0, Math.floor(Number(e.elapsedSec) || 0));
+    const rawElapsed = Number(e.elapsedSec);
+    const elapsed = Number.isFinite(rawElapsed) ? Math.max(0, Math.floor(rawElapsed)) : 0;
     const score = Number.isFinite(Number(e.score)) ? Math.trunc(Number(e.score)) : 0;
     const body = [
       'SOLITAIRE-RECORD v1',
@@ -3417,11 +3418,12 @@ if (typeof module !== 'undefined' && module.exports) {
       states.push(next);
       cur = next;
     }
+    const rawElapsed = Number(kv.elapsed);
     return {
       initialState: initState,
       states,
       moves,
-      elapsedSec: Math.max(0, Math.floor(Number(kv.elapsed) || 0)),
+      elapsedSec: Number.isFinite(rawElapsed) ? Math.max(0, Math.floor(rawElapsed)) : 0,
       score: Number.isFinite(Number(kv.score)) ? Math.trunc(Number(kv.score)) : cur.score
     };
   }
@@ -3465,18 +3467,18 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function verifyConservation(state) {
     const seen = new Array(52).fill(0);
-    for (const c of state.stock) { if (c < 0 || c > 51) return false; seen[c]++; }
-    for (const c of state.waste) { if (c < 0 || c > 51) return false; seen[c]++; }
+    for (const c of state.stock) { if (!Number.isInteger(c) || c < 0 || c > 51) return false; seen[c]++; }
+    for (const c of state.waste) { if (!Number.isInteger(c) || c < 0 || c > 51) return false; seen[c]++; }
     for (let s = 0; s < 4; s++) {
       for (let i = 0; i < state.foundations[s].length; i++) {
         const c = state.foundations[s][i];
-        if (c < 0 || c > 51 || suitOf(c) !== s || faceOf(c) !== i) return false;
+        if (!Number.isInteger(c) || c < 0 || c > 51 || suitOf(c) !== s || faceOf(c) !== i) return false;
         seen[c]++;
       }
     }
     for (let col = 0; col < 7; col++) {
       for (const e of state.tableau[col]) {
-        if (e.id < 0 || e.id > 51) return false;
+        if (!Number.isInteger(e.id) || e.id < 0 || e.id > 51) return false;
         seen[e.id]++;
       }
     }
@@ -4342,7 +4344,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const o = opts || {};
     const visited = o.visited || null;
     const vis = Core.getVisibleState(state);
-    const ranked = rankMoves(vis, 6, visited, state.seed);
+    const ranked = rankMoves(vis, 6, visited);
     const recommendations = ranked.slice(0, 3).map(item => ({
       move: item.move,
       label: Core.formatMove(item.move, state),
@@ -4708,9 +4710,30 @@ if (typeof module !== 'undefined' && module.exports) {
     }, 1000);
   }
 
-  function startNewGame(opts) {
+  function clearDrag() {
+    if (!dragState) return;
+    dragState = null;
+    const ghost = $('dragGhost');
+    if (ghost) {
+      ghost.hidden = true;
+      ghost.replaceChildren();
+    }
+    clearDropHighlights();
+    document.querySelectorAll('.is-dragging').forEach(n => n.classList.remove('is-dragging'));
+  }
+
+  function cleanup(opts) {
     stopAutoComplete();
     stopTimer();
+    clearDrag();
+    if (opts && opts.clearToast && toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+  }
+
+  function startNewGame(opts) {
+    cleanup();
     const o = opts || {};
     const targetRules = Core.normalizeRules(o.rules || rules);
     const st = Core.createGame({
@@ -4735,13 +4758,13 @@ if (typeof module !== 'undefined' && module.exports) {
   function replayCurrentDeal() {
     const st = history[0];
     if (!st) return;
-    stopAutoComplete();
-    stopTimer();
+    cleanup();
     history = [Core.cloneState(st)];
     movesLog = [];
     cursor = 0;
     elapsedSec = 0;
     hintHighlight = null;
+    countedStartedKey = null;
     countedWonKey = null;
     if ($('roundResult')) $('roundResult').hidden = true;
     savePreferencesAndSession();
@@ -4796,6 +4819,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function undoMove() {
     stopAutoComplete();
+    clearDrag();
     if (cursor <= 0) return;
     cursor -= 1;
     hintHighlight = null;
@@ -4806,6 +4830,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function forwardMove() {
     stopAutoComplete();
+    clearDrag();
     if (cursor >= history.length - 1) return;
     cursor += 1;
     hintHighlight = null;
@@ -4816,9 +4841,11 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function jumpToStep(stepIdx) {
     stopAutoComplete();
+    clearDrag();
     const target = Math.max(0, Math.min(history.length - 1, stepIdx));
     cursor = target;
     hintHighlight = null;
+    if (currentState().won) stopTimer();
     if ($('roundResult')) $('roundResult').hidden = !currentState().won;
     renderAll();
   }
@@ -4832,7 +4859,7 @@ if (typeof module !== 'undefined' && module.exports) {
       if (!cur || cur.won) { autoTimerId = null; return; }
       const mv = Core.getNextAutoCompleteMove(cur);
       if (!mv) { autoTimerId = null; return; }
-      commitMove(mv, { fromAuto: true });
+      if (!commitMove(mv, { fromAuto: true })) { autoTimerId = null; return; }
       if (!currentState().won) {
         autoTimerId = setTimeout(step, 68);
       } else {
@@ -5200,7 +5227,8 @@ if (typeof module !== 'undefined' && module.exports) {
       }
       // Click / Double-click smart move
       const now = Date.now();
-      const clickKey = `${ds.area}:${ds.col ?? ''}:${ds.idx ?? ''}:${ds.suit ?? ''}`;
+      const firstCard = ds.cardIds && ds.cardIds.length ? ds.cardIds[0] : '';
+      const clickKey = `${ds.area}:${ds.col ?? ''}:${ds.idx ?? ''}:${ds.suit ?? ''}:${firstCard}`;
       const isDouble = clickKey === lastClickInfo.key && (now - lastClickInfo.time) < 380;
       lastClickInfo = { key: clickKey, time: now };
 
@@ -5580,13 +5608,15 @@ if (typeof module !== 'undefined' && module.exports) {
     $('ioImportBtn').onclick = () => {
       try {
         const res = Core.importRecord($('ioTextarea').value);
-        stopAutoComplete();
-        stopTimer();
+        cleanup();
         history = res.states;
         movesLog = res.moves;
         cursor = history.length - 1;
         elapsedSec = res.elapsedSec;
-        if (!currentState().puzzleId) rules = { ...currentState().rules };
+        const importedSt = currentState();
+        countedStartedKey = null;
+        countedWonKey = importedSt && importedSt.won ? gameKeyOf(importedSt) : null;
+        if (!importedSt.puzzleId) rules = { ...importedSt.rules };
         hintHighlight = null;
         $('ioStatus').textContent = t('recordLoaded');
         $('ioDialog').close();
@@ -5633,11 +5663,16 @@ if (typeof module !== 'undefined' && module.exports) {
       }
     });
 
-    // Resize adaptive column overlap
+    // Resize adaptive column overlap & lifecycle cleanup
     let resizeRaf = null;
     window.addEventListener('resize', () => {
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       resizeRaf = requestAnimationFrame(() => renderBoard());
+    });
+    window.addEventListener('blur', clearDrag);
+    window.addEventListener('pagehide', () => {
+      if (resizeRaf) { cancelAnimationFrame(resizeRaf); resizeRaf = null; }
+      cleanup({ clearToast: true });
     });
 
     // Fatal error escape hatch (no page reload method literal anywhere)
@@ -5686,6 +5721,8 @@ if (typeof module !== 'undefined' && module.exports) {
         movesLog = log;
         cursor = hist.length - 1;
         elapsedSec = Math.max(0, Math.floor(Number(g.elapsedSec) || 0));
+        countedStartedKey = cur.moves > 0 ? gameKeyOf(cur) : null;
+        countedWonKey = cur.won ? gameKeyOf(cur) : null;
         if (!cur.puzzleId) rules = { ...cur.rules };
         renderAll();
         return;
